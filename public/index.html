@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART XEROX — Online Print Booking System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#book" class="brand" id="brandLink" aria-label="SMART XEROX Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9V2h12v7" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" rx="1" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>SMART XEROX</strong>
+          <small id="headerShopSubtitle">Campus Print Hub</small>
+        </span>
+      </a>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Primary navigation">
+        <button class="nav-tab active" data-view="book" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          <span>Book Print</span>
+        </button>
+        <button class="nav-tab" data-view="track" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Track Order</span>
+        </button>
+        <button class="nav-tab" data-view="admin" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Shop Dashboard</span>
+        </button>
+      </nav>
+
+      <div class="shop-status-pill" id="shopStatusPill" title="Live shop status">
+        <span class="status-dot"></span>
+        <span id="shopStatusText">Open</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- ========== STUDENT BOOK PRINT VIEW ========== -->
+    <section id="view-book" class="view active" aria-labelledby="bookHeading">
+      <div class="hero-strip">
+        <div>
+          <p class="eyebrow">Skip the Queue • Online Campus Printing</p>
+          <h1 id="bookHeading">Upload your PDF, check exact cost &amp; collect with your token.</h1>
+          <p class="hero-sub" id="heroShopInfo">Ground Floor, Academic Block B • Mon–Sat, 8:30 AM – 6:30 PM</p>
+        </div>
+        <div class="queue-chips" aria-label="Live queue summary">
+          <div class="queue-chip">
+            <span class="qc-value" id="qcPending">—</span>
+            <span class="qc-label">Pending</span>
+          </div>
+          <div class="queue-chip">
+            <span class="qc-value" id="qcPrinting">—</span>
+            <span class="qc-label">Printing</span>
+          </div>
+          <div class="queue-chip qc-ready">
+            <span class="qc-value" id="qcReady">—</span>
+            <span class="qc-label">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-warning hidden" id="shopClosedBanner"></div>
+
+      <!-- Confirmation receipt state -->
+      <div id="orderConfirmation" class="confirmation-wrap hidden">
+        <div class="token-ticket" id="printableTicket">
+          <div class="ticket-header">
+            <div>
+              <span class="ticket-badge">Order Confirmed</span>
+              <h2>Your Print Token Is Ready</h2>
+              <p class="muted">Show this token at the shop counter to collect your prints.</p>
+            </div>
+            <div class="ticket-token-box">
+              <span class="token-label">TOKEN NO.</span>
+              <span class="token-value mono" id="confirmToken">SX-0000</span>
+            </div>
+          </div>
+
+          <div class="ticket-divider"></div>
+
+          <div class="ticket-grid" id="confirmDetails"></div>
+
+          <div class="ticket-barcode-wrap" aria-hidden="true">
+            <svg id="confirmBarcode" class="ticket-barcode" viewBox="0 0 260 44"></svg>
+            <span class="mono barcode-caption" id="confirmBarcodeText">SX-0000</span>
+          </div>
+
+          <div class="ticket-actions no-print">
+            <button type="button" class="btn btn-primary" id="btnTrackConfirmed">Track Live Status</button>
+            <button type="button" class="btn btn-secondary" id="btnCopyToken">Copy Token</button>
+            <button type="button" class="btn btn-secondary" id="btnPrintSlip">Print Slip</button>
+            <button type="button" class="btn btn-ghost" id="btnNewOrder">Book Another Print</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Booking Form Layout -->
+      <form id="bookingForm" class="booking-grid" novalidate>
+        <div class="booking-left">
+          <!-- Step 1: Student Details -->
+          <div class="card">
+            <div class="card-head">
+              <span class="step-num">1</span>
+              <div>
+                <h2>Student Details</h2>
+                <p class="card-sub">Used to identify your printout at collection.</p>
+              </div>
+            </div>
+            <div class="form-row two-col">
+              <label class="field">
+                <span>Full Name <em class="req">*</em></span>
+                <input type="text" id="studentName" name="student_name" placeholder="e.g., Aarav Sharma" required maxlength="100" autocomplete="name" />
+              </label>
+              <label class="field">
+                <span>Roll No / Student ID <em class="req">*</em></span>
+                <input type="text" id="rollNo" name="roll_no" placeholder="e.g., 22CS014" required maxlength="40" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Phone or College Email <span class="opt">(optional)</span></span>
+              <input type="text" id="contact" name="contact" placeholder="e.g., 9876543210 or student@college.edu" maxlength="80" />
+            </label>
+          </div>
+
+          <!-- Step 2: PDF Upload -->
+          <div class="card">
+            <div class="card-head">
+              <span class="step-num">2</span>
+              <div>
+                <h2>Upload Document (PDF)</h2>
+                <p class="card-sub">Single PDF up to 25 MB. We automatically detect page count when possible.</p>
+              </div>
+            </div>
+
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload PDF file">
+              <input type="file" id="pdfInput" name="pdf" accept=".pdf,application/pdf" hidden />
+              <div id="dropzoneEmpty" class="dz-empty">
+                <span class="dz-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+                <strong>Drop your PDF here or <u>browse files</u></strong>
+                <span>Assignments, project reports, lab records, lecture notes</span>
+              </div>
+              <div id="dropzoneFile" class="dz-file hidden">
+                <span class="pdf-badge">PDF</span>
+                <div class="dz-file-info">
+                  <strong id="selectedFileName">document.pdf</strong>
+                  <span id="selectedFileMeta">0 KB</span>
+                </div>
+                <div class="dz-file-actions">
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnPreviewLocalPdf">Preview</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btnRemoveFile">Remove</button>
+                </div>
+              </div>
+            </div>
+            <p class="field-hint hidden" id="pdfDetectNote"></p>
+          </div>
+
+          <!-- Step 3: Print Settings -->
+          <div class="card">
+            <div class="card-head">
+              <span class="step-num">3</span>
+              <div>
+                <h2>Print Requirements</h2>
+                <p class="card-sub">Choose pages, copies, colour mode, sides, and finishing.</p>
+              </div>
+            </div>
+
+            <div class="form-row two-col">
+              <label class="field">
+                <span>Number of Pages <em class="req">*</em></span>
+                <input type="number" id="pagesInput" name="pages" min="1" max="5000" value="1" required />
+                <small class="help">Auto-filled when detected from PDF</small>
+              </label>
+              <label class="field">
+                <span>Specific Page Range <span class="opt">(optional)</span></span>
+                <input type="text" id="pageRangeInput" name="page_range" placeholder="e.g., 1-5, 8, 10-12" />
+                <small class="help" id="pageRangeHelp">Leave blank to print all pages above</small>
+              </label>
+            </div>
+
+            <div class="form-row two-col">
+              <div class="field">
+                <span>Number of Copies <em class="req">*</em></span>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" id="copiesDec" aria-label="Decrease copies">−</button>
+                  <input type="number" id="copiesInput" name="copies" min="1" max="500" value="1" required />
+                  <button type="button" class="stepper-btn" id="copiesInc" aria-label="Increase copies">+</button>
+                </div>
+              </div>
+              <label class="field">
+                <span>Paper Size</span>
+                <select id="paperSizeSelect" name="paper_size">
+                  <option value="A4">A4 (Standard 210 × 297 mm)</option>
+                  <option value="Letter">Letter (8.5 × 11 in)</option>
+                  <option value="A3">A3 (Large Format)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field">
+              <span>Print Colour Mode</span>
+              <div class="option-cards two-col">
+                <label class="option-card">
+                  <input type="radio" name="color_mode" value="bw" checked />
+                  <span class="option-body">
+                    <span class="opt-swatch swatch-bw" aria-hidden="true"></span>
+                    <span>
+                      <strong>Black &amp; White</strong>
+                      <small id="rateLabelBw">₹2/page single • ₹3/sheet duplex</small>
+                    </span>
+                  </span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="color_mode" value="color" />
+                  <span class="option-body">
+                    <span class="opt-swatch swatch-color" aria-hidden="true"></span>
+                    <span>
+                      <strong>Colour</strong>
+                      <small id="rateLabelColor">₹10/page single • ₹18/sheet duplex</small>
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <span>Print Sides</span>
+              <div class="option-cards two-col">
+                <label class="option-card">
+                  <input type="radio" name="sides" value="single" checked />
+                  <span class="option-body">
+                    <span>
+                      <strong>Single-Sided</strong>
+                      <small>One side per sheet (ideal for reports)</small>
+                    </span>
+                  </span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="sides" value="double" />
+                  <span class="option-body">
+                    <span>
+                      <strong>Double-Sided (Duplex)</strong>
+                      <small>Front &amp; back (saves paper &amp; cost)</small>
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <span>Binding / Finishing</span>
+              <div class="option-cards three-col">
+                <label class="option-card">
+                  <input type="radio" name="binding" value="none" checked />
+                  <span class="option-body">
+                    <span>
+                      <strong>None</strong>
+                      <small>Loose sheets (₹0)</small>
+                    </span>
+                  </span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="binding" value="staple" />
+                  <span class="option-body">
+                    <span>
+                      <strong>Stapled</strong>
+                      <small id="rateLabelStaple">+₹5 / copy</small>
+                    </span>
+                  </span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="binding" value="spiral" />
+                  <span class="option-body">
+                    <span>
+                      <strong>Spiral Binding</strong>
+                      <small id="rateLabelSpiral">+₹35 / copy</small>
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <input type="checkbox" id="priorityInput" name="priority" />
+              <span>
+                <strong>Express / Priority Printing</strong>
+                <small id="rateLabelPriority">Move to front of queue (+₹15 flat fee)</small>
+              </span>
+            </label>
+
+            <label class="field">
+              <span>Special Instructions for Shop <span class="opt">(optional)</span></span>
+              <textarea id="notesInput" name="notes" rows="2" maxlength="300" placeholder="e.g., Staple top-left, print cover page in colour, need by 2 PM lab..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <!-- Sticky Cost Summary Sidebar -->
+        <aside class="booking-right">
+          <div class="card summary-card">
+            <div class="summary-head">
+              <h2>Cost Estimate</h2>
+              <span class="pill-soft">Live Calculator</span>
+            </div>
+
+            <div class="summary-spec-list">
+              <div class="sum-row"><span>Document</span><strong id="sumFile" class="ellipsis">No PDF selected</strong></div>
+              <div class="sum-row"><span>Pages × Copies</span><strong id="sumPagesCopies" class="mono">1 × 1</strong></div>
+              <div class="sum-row"><span>Sheets Required</span><strong id="sumSheets" class="mono">1 sheet</strong></div>
+              <div class="sum-row"><span>Mode / Sides</span><strong id="sumMode">B&amp;W • Single</strong></div>
+              <div class="sum-row"><span>Paper / Binding</span><strong id="sumFinish">A4 • None</strong></div>
+              <div class="sum-row"><span>Rate</span><strong id="sumRate" class="mono">₹2/page</strong></div>
+            </div>
+
+            <div class="summary-divider"></div>
+
+            <div class="summary-spec-list">
+              <div class="sum-row"><span>Printing Subtotal</span><strong id="sumPrintSubtotal" class="mono">₹2.00</strong></div>
+              <div class="sum-row hidden" id="sumBindingRow"><span>Binding Fee</span><strong id="sumBindingFee" class="mono">₹0.00</strong></div>
+              <div class="sum-row hidden" id="sumPriorityRow"><span>Priority Fee</span><strong id="sumPriorityFee" class="mono">₹0.00</strong></div>
+            </div>
+
+            <div class="summary-total">
+              <span>Total Payable</span>
+              <strong id="sumTotal" class="mono">₹2.00</strong>
+            </div>
+
+            <div class="alert alert-error hidden" id="bookingError"></div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitOrderBtn">
+              Place Print Order &amp; Get Token
+            </button>
+            <p class="summary-note">Pay at the counter when collecting your printed documents. Cost is verified server-side.</p>
+
+            <div class="rate-card">
+              <h3>Current Shop Rates</h3>
+              <div id="miniRateTable" class="mini-rates"></div>
+            </div>
+          </div>
+        </aside>
+      </form>
+    </section>
+
+    <!-- ========== TRACK ORDER VIEW ========== -->
+    <section id="view-track" class="view" aria-labelledby="trackHeading">
+      <div class="section-intro">
+        <p class="eyebrow">Live Order Status</p>
+        <h1 id="trackHeading">Track Your Print Order</h1>
+        <p class="hero-sub">Enter your unique token number (e.g., <span class="mono">SX-1001</span>) or search by your Roll Number. Updates appear automatically in real time.</p>
+      </div>
+
+      <div class="card track-search-card">
+        <form id="trackForm" class="track-form">
+          <input type="text" id="trackQuery" placeholder="Enter Token (SX-1001) or Roll No (22CS014)" required />
+          <button type="submit" class="btn btn-primary">Check Status</button>
+        </form>
+        <div class="recent-tokens hidden" id="recentTokensWrap">
+          <span class="muted-sm">Recent on this device:</span>
+          <div id="recentTokensList" class="chip-list"></div>
+        </div>
+      </div>
+
+      <div class="alert alert-error hidden" id="trackError"></div>
+
+      <div id="trackResult" class="hidden"></div>
+      <div id="trackRollResults" class="roll-results hidden"></div>
+    </section>
+
+    <!-- ========== SHOP OWNER DASHBOARD VIEW ========== -->
+    <section id="view-admin" class="view" aria-labelledby="adminHeading">
+      <!-- Admin Login Gate -->
+      <div id="adminLoginWrap" class="login-wrap">
+        <div class="card login-card">
+          <div class="login-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h1 id="adminHeading">Shop Owner Login</h1>
+          <p class="muted">Sign in to manage incoming student print orders, update statuses, and adjust printing rates.</p>
+          <form id="adminLoginForm">
+            <label class="field">
+              <span>Owner PIN</span>
+              <input type="password" id="adminPinInput" placeholder="Enter PIN" required autocomplete="current-password" />
+            </label>
+            <div class="alert alert-error hidden" id="adminLoginError"></div>
+            <button type="submit" class="btn btn-primary btn-block">Open Dashboard</button>
+          </form>
+          <p class="demo-hint">Default demo PIN: <strong class="mono">1234</strong> (changeable in Settings)</p>
+        </div>
+      </div>
+
+      <!-- Authenticated Dashboard -->
+      <div id="adminDashboardWrap" class="hidden">
+        <div class="dash-header">
+          <div>
+            <p class="eyebrow">Shop Owner Console</p>
+            <h1>Print Queue &amp; Order Management</h1>
+          </div>
+          <div class="dash-actions">
+            <div class="subtab-group" role="tablist">
+              <button type="button" class="subtab active" data-admintab="queue">Orders Queue</button>
+              <button type="button" class="subtab" data-admintab="settings">Pricing &amp; Shop Settings</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshAdmin">Refresh</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnAdminLogout">Lock</button>
+          </div>
+        </div>
+
+        <!-- Queue Subtab -->
+        <div id="adminTabQueue">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Orders Today</span>
+              <strong class="kpi-value mono" id="kpiToday">0</strong>
+            </div>
+            <div class="kpi-card kpi-pending">
+              <span class="kpi-label">Pending Queue</span>
+              <strong class="kpi-value mono" id="kpiPending">0</strong>
+            </div>
+            <div class="kpi-card kpi-printing">
+              <span class="kpi-label">Printing Now</span>
+              <strong class="kpi-value mono" id="kpiPrinting">0</strong>
+            </div>
+            <div class="kpi-card kpi-ready">
+              <span class="kpi-label">Ready for Pickup</span>
+              <strong class="kpi-value mono" id="kpiReady">0</strong>
+            </div>
+            <div class="kpi-card kpi-rev">
+              <span class="kpi-label">Est. Total Revenue</span>
+              <strong class="kpi-value mono" id="kpiRevenue">₹0</strong>
+            </div>
+          </div>
+
+          <div class="toolbar card">
+            <div class="filter-pills" id="adminFilterPills">
+              <button type="button" class="filter-pill active" data-status="all">All <span class="cnt" id="cntAll">0</span></button>
+              <button type="button" class="filter-pill" data-status="pending">Pending <span class="cnt" id="cntPending">0</span></button>
+              <button type="button" class="filter-pill" data-status="printing">Printing <span class="cnt" id="cntPrinting">0</span></button>
+              <button type="button" class="filter-pill" data-status="ready">Ready <span class="cnt" id="cntReady">0</span></button>
+              <button type="button" class="filter-pill" data-status="collected">Collected <span class="cnt" id="cntCollected">0</span></button>
+              <button type="button" class="filter-pill" data-status="cancelled">Cancelled <span class="cnt" id="cntCancelled">0</span></button>
+            </div>
+            <div class="toolbar-search">
+              <input type="search" id="adminSearchInput" placeholder="Search token, name, roll no, or PDF..." />
+            </div>
+          </div>
+
+          <div id="adminOrdersList" class="orders-stack"></div>
+          <div id="adminEmptyState" class="card empty-state hidden">
+            <h3>No orders match your filter</h3>
+            <p class="muted">Incoming student orders will appear here live in real time.</p>
+          </div>
+        </div>
+
+        <!-- Settings Subtab -->
+        <div id="adminTabSettings" class="hidden">
+          <div class="settings-grid">
+            <form id="settingsForm" class="card">
+              <h2>Pricing &amp; Shop Details</h2>
+              <p class="card-sub">Changes immediately update the Student Cost Calculator and header.</p>
+
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>Shop Name</span>
+                  <input type="text" name="shop_name" id="setShopName" required />
+                </label>
+                <label class="field">
+                  <span>Shop Status</span>
+                  <select name="shop_status" id="setShopStatus">
+                    <option value="open">Open — Accepting Orders</option>
+                    <option value="busy">Busy — High Queue Warning</option>
+                    <option value="closed">Closed — Pause New Orders</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>Campus Location</span>
+                  <input type="text" name="shop_location" id="setShopLocation" />
+                </label>
+                <label class="field">
+                  <span>Opening Hours</span>
+                  <input type="text" name="shop_hours" id="setShopHours" />
+                </label>
+              </div>
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>Contact Phone</span>
+                  <input type="text" name="shop_phone" id="setShopPhone" />
+                </label>
+                <label class="field">
+                  <span>Currency Symbol</span>
+                  <input type="text" name="currency" id="setCurrency" maxlength="5" />
+                </label>
+              </div>
+
+              <h3 class="sub-heading">Printing Rates (A4 Base)</h3>
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>B&amp;W Single-Sided (per page)</span>
+                  <input type="number" step="0.5" min="0" name="bw_single" id="setBwSingle" required />
+                </label>
+                <label class="field">
+                  <span>B&amp;W Double-Sided (per sheet)</span>
+                  <input type="number" step="0.5" min="0" name="bw_double" id="setBwDouble" required />
+                </label>
+              </div>
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>Colour Single-Sided (per page)</span>
+                  <input type="number" step="0.5" min="0" name="color_single" id="setColorSingle" required />
+                </label>
+                <label class="field">
+                  <span>Colour Double-Sided (per sheet)</span>
+                  <input type="number" step="0.5" min="0" name="color_double" id="setColorDouble" required />
+                </label>
+              </div>
+              <div class="form-row three-col">
+                <label class="field">
+                  <span>Staple Fee / Copy</span>
+                  <input type="number" step="1" min="0" name="binding_staple" id="setBindingStaple" required />
+                </label>
+                <label class="field">
+                  <span>Spiral Binding / Copy</span>
+                  <input type="number" step="1" min="0" name="binding_spiral" id="setBindingSpiral" required />
+                </label>
+                <label class="field">
+                  <span>Priority Flat Fee</span>
+                  <input type="number" step="1" min="0" name="priority_fee" id="setPriorityFee" required />
+                </label>
+              </div>
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>A3 Size Multiplier</span>
+                  <input type="number" step="0.1" min="1" name="a3_multiplier" id="setA3Mult" required />
+                </label>
+                <label class="field">
+                  <span>Letter Size Multiplier</span>
+                  <input type="number" step="0.1" min="0.5" name="letter_multiplier" id="setLetterMult" required />
+                </label>
+              </div>
+
+              <div class="alert alert-success hidden" id="settingsSuccess"></div>
+              <div class="alert alert-error hidden" id="settingsError"></div>
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+            </form>
+
+            <form id="pinForm" class="card pin-card">
+              <h2>Change Owner PIN</h2>
+              <p class="card-sub">Keep the shop dashboard protected from unauthorized status edits.</p>
+              <label class="field">
+                <span>Current PIN</span>
+                <input type="password" id="currentPin" required />
+              </label>
+              <label class="field">
+                <span>New PIN (4–16 chars)</span>
+                <input type="password" id="newPin" minlength="4" maxlength="16" required />
+              </label>
+              <div class="alert alert-success hidden" id="pinSuccess"></div>
+              <div class="alert alert-error hidden" id="pinError"></div>
+              <button type="submit" class="btn btn-secondary">Update PIN</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer no-print">
+    <div class="container footer-inner">
+      <span><strong>SMART XEROX</strong> — Online Print Booking System</span>
+      <span id="footerInfo">Fast, queue-free academic printing</span>
+    </div>
+  </footer>
+
+  <!-- PDF Preview Modal -->
+  <div id="pdfModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div class="modal-backdrop" id="pdfModalBackdrop"></div>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="pdfModalTitle">Document Preview</h3>
+          <small id="pdfModalSub" class="muted"></small>
+        </div>
+        <div class="modal-actions">
+          <a id="pdfModalDownload" class="btn btn-secondary btn-sm" download>Download</a>
+          <a id="pdfModalNewTab" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Open Tab</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="pdfModalClose" aria-label="Close preview">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <iframe id="pdfModalFrame" title="PDF preview"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
